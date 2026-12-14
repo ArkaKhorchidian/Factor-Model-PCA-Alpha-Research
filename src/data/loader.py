@@ -154,8 +154,10 @@ def load_risk_free_rate(start: str, end: str) -> pd.Series:
         import pandas_datareader.data as web
 
         ff = web.DataReader("F-F_Research_Data_Factors_daily", "famafrench", start, end)
+        from src.data.ff_factors import _to_datetime_index
+
         rf = ff[0]["RF"] / 100  # convert percentage to decimal
-        rf.index = pd.to_datetime(rf.index)
+        rf.index = _to_datetime_index(rf.index)
         return rf.rename("rf")
     except Exception:
         logger.warning("pandas-datareader unavailable; using ^IRX proxy for RF.")

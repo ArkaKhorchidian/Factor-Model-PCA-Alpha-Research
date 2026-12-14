@@ -29,10 +29,24 @@ _MOM_DAILY = "F-F_Momentum_Factor_daily"
 _MOM_MONTHLY = "F-F_Momentum_Factor"
 
 
+def _to_datetime_index(index: pd.Index) -> pd.DatetimeIndex:
+    """
+    Convert the index returned by pandas-datareader to a DatetimeIndex.
+
+    The famafrench reader returns a PeriodIndex (freq "D" for daily data,
+    "M" for monthly), which ``pd.to_datetime`` refuses to convert.  Periods
+    are stamped at their last day (month-end for monthly data), matching
+    ``resample("ME")`` labels used elsewhere in the repo.
+    """
+    if isinstance(index, pd.PeriodIndex):
+        return index.to_timestamp(how="end").normalize()
+    return pd.DatetimeIndex(pd.to_datetime(index))
+
+
 def _fetch(dataset: str, start: str, end: str) -> pd.DataFrame:
     """Raw fetch from Fama-French data library; converts pct to decimal."""
     df: pd.DataFrame = web.DataReader(dataset, "famafrench", start, end)[0]
-    df.index = pd.to_datetime(df.index)
+    df.index = _to_datetime_index(df.index)
     df = df / 100  # percentage → decimal
     return df.loc[start:end]
 
