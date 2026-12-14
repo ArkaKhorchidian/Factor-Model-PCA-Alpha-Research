@@ -217,7 +217,7 @@ def performance_metrics(
         "sharpe_ratio": sharpe_ratio(returns, risk_free, periods_per_year),
         "sortino_ratio": sortino_ratio(
             returns,
-            risk_free if isinstance(risk_free, float) else float(risk_free.mean()),
+            float(risk_free.mean()) if isinstance(risk_free, pd.Series) else float(risk_free),
             periods_per_year,
         ),
         "max_drawdown": max_drawdown(returns),
