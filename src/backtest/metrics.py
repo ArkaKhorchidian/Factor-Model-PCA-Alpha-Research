@@ -73,15 +73,22 @@ def sortino_ratio(
     periods_per_year: int = 252,
 ) -> float:
     """
-    Annualized Sortino ratio: E[R - Rf] / downside_std × √periods_per_year.
+    Annualized Sortino ratio: E[R - Rf] / DD × √periods_per_year.
 
-    Downside std uses only negative excess returns.
+    DD is the downside deviation below a zero excess-return target
+    (Sortino & van der Meer 1991):
+
+        DD = sqrt( (1/T) Σ_t min(R_t - Rf_t, 0)² )
+
+    taken over *all* T periods.  (The standard deviation of the negative
+    returns alone measures their dispersion, not their size: it is 0 when
+    every loss is the same, which made the ratio ±inf.)
     """
     excess = (returns - risk_free).dropna()
-    downside = excess[excess < 0]
-    if len(downside) < 2:
+    if len(excess) < 2 or (excess < 0).sum() == 0:
         return np.nan
-    downside_vol = downside.std(ddof=1) * np.sqrt(periods_per_year)
+    downside_dev = np.sqrt(np.mean(np.minimum(excess, 0.0) ** 2))
+    downside_vol = downside_dev * np.sqrt(periods_per_year)
     ann_ret = excess.mean() * periods_per_year
     return float(ann_ret / downside_vol)
 
