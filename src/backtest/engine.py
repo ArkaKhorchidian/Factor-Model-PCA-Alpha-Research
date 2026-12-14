@@ -146,7 +146,7 @@ def quintile_backtest(
     pd.DataFrame
         Cumulative gross returns for each quintile, shape (T, n_quintiles).
     """
-    from src.backtest.portfolio import build_portfolio_weights
+    from src.backtest.portfolio import build_portfolio_weights, rebalance_dates
 
     quintile_returns = {}
     for q in range(1, n_quintiles + 1):
@@ -159,7 +159,7 @@ def quintile_backtest(
         # Reconstruct single-quintile weights (long only)
         # Re-rank within each date
         rets_list = []
-        reb_dates = signal.resample(rebalance_freq).last().index
+        reb_dates = rebalance_dates(signal.index, rebalance_freq)
         current_q_weights: pd.Series | None = None
 
         for date in returns.index:
