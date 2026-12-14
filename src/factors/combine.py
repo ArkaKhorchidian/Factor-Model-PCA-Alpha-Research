@@ -147,6 +147,7 @@ def ic_weighted_combination(
     signals: dict[str, pd.DataFrame],
     forward_returns: pd.DataFrame,
     ic_lookback: int = 252,
+    horizon: int = 1,
 ) -> pd.DataFrame:
     """
     Combine multiple signals into a composite alpha using IC-weighted averaging.
@@ -167,6 +168,11 @@ def ic_weighted_combination(
         Forward 1-period returns, shape (T, N).
     ic_lookback : int
         Rolling window for IC estimation (default 252 days).
+    horizon : int
+        Number of periods spanned by ``forward_returns`` (default 1).  The IC
+        dated s is only observable once its forward return has been realised,
+        i.e. at s + horizon, so the weights used on date t only include ICs
+        dated t - horizon and earlier.
 
     Returns
     -------
@@ -186,7 +192,11 @@ def ic_weighted_combination(
     rolling_ics: dict[str, pd.Series] = {}
     for name, signal in std_signals.items():
         ic = compute_ic(signal, forward_returns)
-        rolling_ics[name] = ic.rolling(ic_lookback, min_periods=63).mean()
+        # IC[s] uses forward_returns[s] (realised over s+1 .. s+horizon), so
+        # lag by `horizon` to keep the weights on date t free of look-ahead.
+        rolling_ics[name] = (
+            ic.rolling(ic_lookback, min_periods=63).mean().shift(horizon)
+        )
 
     # Build composite at each date
     all_dates = list(std_signals.values())[0].index
