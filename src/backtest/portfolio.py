@@ -20,6 +20,18 @@ import pandas as pd
 logger = logging.getLogger(__name__)
 
 
+def rebalance_dates(index: pd.DatetimeIndex, freq: str = "ME") -> pd.DatetimeIndex:
+    """
+    Last *available* date in each ``freq`` period of ``index``.
+
+    ``signal.resample(freq).last().index`` returns calendar period-end labels
+    (e.g. 2020-02-29, a Saturday), which never appear in a trading-day index,
+    so months ending on a weekend or holiday were silently never rebalanced.
+    """
+    s = pd.Series(index, index=index)
+    return pd.DatetimeIndex(s.resample(freq).last().dropna().to_numpy())
+
+
 # ---------------------------------------------------------------------------
 # Quintile / rank-based construction
 # ---------------------------------------------------------------------------
@@ -111,8 +123,8 @@ def build_portfolio_weights(
     pd.DataFrame
         Portfolio weights, shape (T, N).  Each row sums to ~0 (dollar-neutral).
     """
-    # Identify rebalance dates
-    reb_dates = signal.resample(rebalance_freq).last().index
+    # Identify rebalance dates (last trading day of each period)
+    reb_dates = rebalance_dates(signal.index, rebalance_freq)
 
     weight_rows: dict[pd.Timestamp, pd.Series] = {}
     current_weights = pd.Series(0.0, index=signal.columns)
