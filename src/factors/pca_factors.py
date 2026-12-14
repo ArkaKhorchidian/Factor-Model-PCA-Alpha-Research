@@ -26,6 +26,19 @@ from sklearn.decomposition import PCA
 logger = logging.getLogger(__name__)
 
 
+def _orient_market_component(pca: PCA) -> None:
+    """
+    Apply the sign convention in place: PC1 has a positive loading sum.
+
+    Eigenvectors are only defined up to sign.  sklearn's svd_flip picks the
+    sign that makes the *largest-magnitude* loading positive, so PC1 comes
+    out as minus the market whenever the stock with the biggest loading has
+    a negative beta (e.g. an inverse or short-volatility name).
+    """
+    if pca.components_[0].sum() < 0:
+        pca.components_[0] *= -1.0
+
+
 def extract_pca_factors(
     returns: pd.DataFrame,
     n_components: int = 10,
@@ -87,6 +100,7 @@ def extract_pca_factors(
 
         pca = PCA(n_components=min(n_components, X.shape[1]))
         pca.fit(X)
+        _orient_market_component(pca)
 
         # Project today's returns onto the learned eigenvectors
         today = returns.iloc[t].values[col_mask]
@@ -177,6 +191,7 @@ def pca_loadings(
     k = min(n_components, min(X.shape) - 1)
     pca = PCA(n_components=k)
     pca.fit(X)
+    _orient_market_component(pca)
 
     return pd.DataFrame(
         pca.components_,
